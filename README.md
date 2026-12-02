@@ -8,7 +8,7 @@ data.gov.il API -> Python -> Parquet snapshots -> dbt + DuckDB -> Power BI (plan
 
 ## About the data
 
-- The source is a rolling window of about four days, refreshed every 15 minutes. It keeps no history, so each ingestion run saves a timestamped snapshot.
+- The source is a rolling window of about four days, refreshed every 15 minutes. It keeps no history, so a scheduled workflow commits a timestamped snapshot to `data/raw` every 6 hours.
 - One row is one flight number. Codeshares repeat the same physical flight under several airlines.
 - Flight times are in Israel local time. `snapshot_at` is in UTC.
 
@@ -35,4 +35,5 @@ dbt build --profiles-dir .          # build and test the models in data/flights.
 | `ingestion/` | Downloads the flight board |
 | `dbt/` | dbt project: sources, models and data tests |
 | `tests/` | Python tests and the sample snapshot used in CI |
-| `.github/workflows/` | CI: pytest and `dbt build` |
+| `data/raw/` | Parquet snapshots, one file per run |
+| `.github/workflows/` | CI (pytest and `dbt build`) and the scheduled snapshot |

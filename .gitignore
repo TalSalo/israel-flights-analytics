@@ -3,7 +3,8 @@ __pycache__/
 .pytest_cache/
 
 # Data
-data/
+data/*
+!data/raw/
 *.duckdb
 *.duckdb.wal
 
