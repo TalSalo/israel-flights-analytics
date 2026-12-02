@@ -6,5 +6,7 @@ model-paths: ["models"]
 
 models:
   israel_flights:
+    intermediate:
+      +materialized: view
     staging:
       +materialized: view

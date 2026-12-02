@@ -1,0 +1,25 @@
+models:
+  - name: int_flights_latest
+    description: One row per flight with its most recent state across all snapshots. Codeshares are separate rows.
+    columns:
+      - name: flight_id
+        description: Airline, flight number, direction and scheduled time.
+        data_tests: [not_null, unique]
+      - name: last_seen_at
+        description: Newest snapshot that contains the flight (UTC). Flights leave the board about a day after landing or departing.
+        data_tests: [not_null]
+
+unit_tests:
+  - name: test_int_flights_latest_keeps_newest_state
+    description: The newest snapshot wins, and flights that left the board are kept.
+    model: int_flights_latest
+    given:
+      - input: ref('stg_iaa__flights')
+        rows:
+          - {flight_id: on_board, snapshot_at: "2026-12-02 06:00:00+00", status: LANDED}
+          - {flight_id: on_board, snapshot_at: "2026-12-02 00:00:00+00", status: NOT FINAL}
+          - {flight_id: left_board, snapshot_at: "2026-12-02 00:00:00+00", status: DEPARTED}
+    expect:
+      rows:
+        - {flight_id: on_board, last_seen_at: "2026-12-02 06:00:00+00", status: LANDED}
+        - {flight_id: left_board, last_seen_at: "2026-12-02 00:00:00+00", status: DEPARTED}
