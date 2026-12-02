@@ -1,0 +1,18 @@
+seeds:
+  - name: confirmed_operating_flights
+    description: >
+      Flight numbers that an outside source confirms are usually flown by their own airline.
+      Used by int_flight_movements only when check-in counters do not say otherwise.
+    config:
+      column_types:
+        flight_number: varchar
+    columns:
+      - name: airline_code
+        data_tests: [not_null]
+      - name: flight_number
+        data_tests: [not_null]
+      - name: checked_on
+        description: When the source was checked. Operators can change between seasons.
+        data_tests: [not_null]
+      - name: source_url
+        data_tests: [not_null]

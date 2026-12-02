@@ -12,7 +12,8 @@ models:
   - name: int_flight_movements
     description: >
       One row per physical flight. Codeshares are merged into the operating flight,
-      which is inferred from check-in counters and flight numbers because the source does not name it.
+      which is inferred from check-in counters, a list of confirmed flights and flight numbers,
+      because the source does not name it.
     columns:
       - name: flight_id
         description: flight_id of the operating flight.
@@ -27,12 +28,38 @@ models:
         description: Those flight numbers, comma separated. Null when there are none.
 
 unit_tests:
+  - name: test_int_flight_movements_uses_confirmed_flights
+    description: A confirmed flight beats a lower number and stays separate, but check-in counters beat the confirmed list.
+    model: int_flight_movements
+    given:
+      - input: ref('confirmed_operating_flights')
+        rows:
+          - {airline_code: I2, flight_number: "1873"}
+          - {airline_code: W6, flight_number: "2327"}
+          - {airline_code: LO, flight_number: "5251"}
+      - input: ref('int_flights_latest')
+        rows:
+          - {flight_id: lower_seller, airline_code: AA, flight_number: "1100", scheduled_at_local: "2026-12-02 04:35:00", direction: arrival, airport_code: MAD, terminal: 3, check_in_counters: null}
+          - {flight_id: confirmed_operator, airline_code: I2, flight_number: "1873", scheduled_at_local: "2026-12-02 04:35:00", direction: arrival, airport_code: MAD, terminal: 3, check_in_counters: null}
+          - {flight_id: arkia, airline_code: IZ, flight_number: "292", scheduled_at_local: "2026-12-04 18:35:00", direction: arrival, airport_code: BUD, terminal: 3, check_in_counters: null}
+          - {flight_id: wizz, airline_code: W6, flight_number: "2327", scheduled_at_local: "2026-12-04 18:35:00", direction: arrival, airport_code: BUD, terminal: 3, check_in_counters: null}
+          - {flight_id: confirmed_but_at_el_al, airline_code: LO, flight_number: "5251", scheduled_at_local: "2026-12-02 06:00:00", direction: departure, airport_code: KRK, terminal: 3, check_in_counters: "78-99"}
+          - {flight_id: el_al, airline_code: LY, flight_number: "5419", scheduled_at_local: "2026-12-02 06:00:00", direction: departure, airport_code: KRK, terminal: 3, check_in_counters: "78-99"}
+    expect:
+      rows:
+        - {flight_id: confirmed_operator, codeshare_count: 1, codeshare_flights: "AA1100"}
+        - {flight_id: arkia, codeshare_count: 0, codeshare_flights: null}
+        - {flight_id: wizz, codeshare_count: 0, codeshare_flights: null}
+        - {flight_id: el_al, codeshare_count: 1, codeshare_flights: "LO5251"}
+
   - name: test_int_flight_movements_finds_el_al_codeshares
     description: >
       El Al operates flights at counters 78-99 even when the other number is lower. The number range
       learned there also applies to arrivals, but not to the airline's other ranges.
     model: int_flight_movements
     given:
+      - input: ref('confirmed_operating_flights')
+        rows: []
       - input: ref('int_flights_latest')
         rows:
           - {flight_id: lot_seller_dep, airline_code: LO, flight_number: "5251", scheduled_at_local: "2026-12-02 06:00:00", direction: departure, airport_code: KRK, terminal: 3, check_in_counters: "78-99"}
@@ -51,6 +78,8 @@ unit_tests:
     description: Codeshares merge into the lowest number, and other numbers below 1000 stay separate flights.
     model: int_flight_movements
     given:
+      - input: ref('confirmed_operating_flights')
+        rows: []
       - input: ref('int_flights_latest')
         rows:
           - {flight_id: klm, airline_code: KL, flight_number: "461", scheduled_at_local: "2026-12-01 23:55:00", direction: arrival, airport_code: AMS, terminal: 3}

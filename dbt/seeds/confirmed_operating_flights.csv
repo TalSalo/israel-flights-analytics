@@ -1,0 +1,4 @@
+airline_code,flight_number,checked_on,source_url,note
+I2,1873,2026-12-03,https://www.flightstats.com/v2/flight-tracker/IB/1873,IB1873 is operated by Iberia Express on behalf of Iberia
+I2,1874,2026-12-03,https://www.flightaware.com/live/flight/IBS1874,Tracked as an Iberia Express flight
+W6,2327,2026-12-03,https://www.flightstats.com/v2/flight-tracker/W6/2327,Separate from Arkia IZ292: it leaves Budapest at a different time

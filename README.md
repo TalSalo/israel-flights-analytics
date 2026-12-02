@@ -9,7 +9,7 @@ data.gov.il API -> Python -> Parquet snapshots -> dbt + DuckDB -> Power BI (plan
 ## About the data
 
 - The source is a rolling window of about four days, refreshed every 15 minutes. It keeps no history, so a scheduled workflow commits a timestamped snapshot to `data/raw` every 6 hours.
-- One row is one flight number. Codeshares repeat the same physical flight under several airlines, so `int_flight_movements` merges them. The source does not name the operating airline; it is inferred from check-in counters and flight numbers.
+- One row is one flight number. Codeshares repeat the same physical flight under several airlines, so `int_flight_movements` merges them. The source does not name the operating airline; it is inferred from check-in counters, a short list of confirmed flights (`dbt/seeds/`) and flight numbers. This is the scheduled operator: the source cannot show a plane rented from another airline.
 - Flight times are in Israel local time. `snapshot_at` is in UTC.
 
 ## Run it

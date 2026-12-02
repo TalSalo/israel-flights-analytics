@@ -3,10 +3,12 @@
 -- Flights share a slot when they have the same scheduled time, direction, airport, terminal
 -- and check-in counters. Within a slot:
 --   1. Check-in counters: only El Al uses 78-99, so other airlines there are El Al codeshares.
---   2. No counters yet (all arrivals, many future departures): a flight is an El Al codeshare
+--   2. Confirmed flights: numbers in the confirmed_operating_flights seed operate.
+--   3. No counters yet (all arrivals, many future departures): a flight is an El Al codeshare
 --      if its airline's number range (per thousand) has been seen at counters 78-99.
---   3. Otherwise the lowest flight number operates, any other number below 1000 is a separate
+--   4. Otherwise the lowest flight number operates, any other number below 1000 is a separate
 --      flight, and the remaining numbers are codeshares of the lowest one.
+-- The result is the scheduled operator. The source cannot show a plane rented from another airline.
 with flights as (
     select
         *,
@@ -26,10 +28,12 @@ el_al_codeshare_ranges as (
 flagged as (
     select
         flights.*,
+        confirmed.airline_code is not null as is_confirmed,
         el_al_codeshare_ranges.airline_code is not null
-        and counter_group in ('78-99', 'none') as is_el_al_codeshare
+        and (counter_group = '78-99' or (counter_group = 'none' and not is_confirmed)) as is_el_al_codeshare
     from flights
     left join el_al_codeshare_ranges using (airline_code, number_range)
+    left join {{ ref('confirmed_operating_flights') }} as confirmed using (airline_code, flight_number)
 ),
 
 ranked as (
@@ -37,9 +41,10 @@ ranked as (
         *,
         row_number() over (
             partition by scheduled_at_local, direction, airport_code, terminal, counter_group
-            order by is_el_al_codeshare, flight_digits, airline_code
+            order by is_el_al_codeshare, is_confirmed desc, flight_digits, airline_code
         ) as slot_rank,
-        slot_rank = 1 or (flight_digits < 1000 and not is_el_al_codeshare) as is_operating
+        slot_rank = 1
+        or (not is_el_al_codeshare and (is_confirmed or flight_digits < 1000)) as is_operating
     from flagged
 ),
 
@@ -59,7 +64,9 @@ codeshares as (
 )
 
 select
-    ranked.* exclude (counter_group, flight_digits, number_range, is_el_al_codeshare, slot_rank, is_operating),
+    ranked.* exclude (
+        counter_group, flight_digits, number_range, is_confirmed, is_el_al_codeshare, slot_rank, is_operating
+    ),
     coalesce(codeshares.codeshare_count, 0) as codeshare_count,
     codeshares.codeshare_flights
 from ranked
