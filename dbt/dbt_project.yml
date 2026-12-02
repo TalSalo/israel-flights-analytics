@@ -1,0 +1,10 @@
+name: israel_flights
+version: "1.0.0"
+profile: israel_flights
+
+model-paths: ["models"]
+
+models:
+  israel_flights:
+    staging:
+      +materialized: view

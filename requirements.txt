@@ -1,0 +1,6 @@
+requests==2.34.2
+pyarrow==26.0.1
+tzdata==2026.6
+duckdb==2.0.1
+dbt==2.0.14
+pytest==9.2.0

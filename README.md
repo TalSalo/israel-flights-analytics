@@ -1,0 +1,38 @@
+# Israel Flights Analytics
+
+Flight board data from the [Israel Airports Authority](https://data.gov.il/he/datasets/airport_authority/flydata), ingested with Python, modelled with dbt on DuckDB.
+
+```
+data.gov.il API -> Python -> Parquet snapshots -> dbt + DuckDB -> Power BI (planned)
+```
+
+## About the data
+
+- The source is a rolling window of about four days, refreshed every 15 minutes. It keeps no history, so each ingestion run saves a timestamped snapshot.
+- One row is one flight number. Codeshares repeat the same physical flight under several airlines.
+- Flight times are in Israel local time. `snapshot_at` is in UTC.
+
+## Run it
+
+Requires Python 3.13. In PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+python -m ingestion.fetch_flights   # save a snapshot to data/raw
+pytest                              # test the ingestion code
+
+cd dbt
+dbt build --profiles-dir .          # build and test the models in data/flights.duckdb
+```
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `ingestion/` | Downloads the flight board |
+| `dbt/` | dbt project: sources, models and data tests |
+| `tests/` | Python tests and the sample snapshot used in CI |
+| `.github/workflows/` | CI: pytest and `dbt build` |

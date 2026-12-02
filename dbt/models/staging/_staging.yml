@@ -1,0 +1,35 @@
+models:
+  - name: stg_iaa__flights
+    description: One row per flight per snapshot, renamed, typed and cleaned. Codeshares are separate rows.
+    columns:
+      - name: flight_id
+        description: Airline, flight number, direction and scheduled time. Unique within a snapshot.
+        data_tests: [not_null]
+      - name: snapshot_at
+        description: When the board was downloaded (UTC).
+        data_tests: [not_null]
+      - name: direction
+        description: Arrival to or departure from the Israeli airport.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [arrival, departure]
+      - name: scheduled_at_local
+        description: Scheduled time, Israel local time.
+        data_tests: [not_null]
+      - name: updated_at_local
+        description: Latest estimated time, or the actual time once landed or departed. Israel local time.
+        data_tests: [not_null]
+      - name: airport_code
+        description: IATA code of the other airport (origin of arrivals, destination of departures).
+        data_tests: [not_null]
+      - name: status
+        description: Flight status on the board. New values only warn, since the source can add them.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ON TIME, NOT FINAL, FINAL, DELAYED, LANDING, LANDED, DEPARTED, CANCELED]
+              config:
+                severity: warn

@@ -1,0 +1,10 @@
+sources:
+  - name: iaa
+    description: Israel Airports Authority flight board, published on data.gov.il.
+    tables:
+      - name: flights
+        description: >
+          One row per flight per snapshot. The board is a rolling window of about
+          four days, so history exists only in the snapshots saved by ingestion.
+        config:
+          external_location: "read_parquet('{{ env_var('RAW_DIR', '../data/raw') }}/flights_*.parquet')"
