@@ -9,7 +9,64 @@ models:
         description: Newest snapshot that contains the flight (UTC). Flights leave the board about a day after landing or departing.
         data_tests: [not_null]
 
+  - name: int_flight_movements
+    description: >
+      One row per physical flight. Codeshares are merged into the operating flight,
+      which is inferred from check-in counters and flight numbers because the source does not name it.
+    columns:
+      - name: flight_id
+        description: flight_id of the operating flight.
+        data_tests: [not_null, unique]
+      - name: airline_code
+        description: Operating airline (inferred).
+        data_tests: [not_null]
+      - name: codeshare_count
+        description: Number of other flight numbers sold on this flight.
+        data_tests: [not_null]
+      - name: codeshare_flights
+        description: Those flight numbers, comma separated. Null when there are none.
+
 unit_tests:
+  - name: test_int_flight_movements_finds_el_al_codeshares
+    description: >
+      El Al operates flights at counters 78-99 even when the other number is lower. The number range
+      learned there also applies to arrivals, but not to the airline's other ranges.
+    model: int_flight_movements
+    given:
+      - input: ref('int_flights_latest')
+        rows:
+          - {flight_id: lot_seller_dep, airline_code: LO, flight_number: "5251", scheduled_at_local: "2026-12-02 06:00:00", direction: departure, airport_code: KRK, terminal: 3, check_in_counters: "78-99"}
+          - {flight_id: el_al_dep, airline_code: LY, flight_number: "5419", scheduled_at_local: "2026-12-02 06:00:00", direction: departure, airport_code: KRK, terminal: 3, check_in_counters: "78-99"}
+          - {flight_id: lot_seller_arr, airline_code: LO, flight_number: "5254", scheduled_at_local: "2026-12-02 14:35:00", direction: arrival, airport_code: KRK, terminal: 3, check_in_counters: null}
+          - {flight_id: el_al_arr, airline_code: LY, flight_number: "5420", scheduled_at_local: "2026-12-02 14:35:00", direction: arrival, airport_code: KRK, terminal: 3, check_in_counters: null}
+          - {flight_id: lot_operator, airline_code: LO, flight_number: "151", scheduled_at_local: "2026-12-02 15:00:00", direction: arrival, airport_code: WAW, terminal: 3, check_in_counters: null}
+          - {flight_id: el_al_seller, airline_code: LY, flight_number: "9256", scheduled_at_local: "2026-12-02 15:00:00", direction: arrival, airport_code: WAW, terminal: 3, check_in_counters: null}
+    expect:
+      rows:
+        - {flight_id: el_al_dep, codeshare_count: 1, codeshare_flights: "LO5251"}
+        - {flight_id: el_al_arr, codeshare_count: 1, codeshare_flights: "LO5254"}
+        - {flight_id: lot_operator, codeshare_count: 1, codeshare_flights: "LY9256"}
+
+  - name: test_int_flight_movements_merges_codeshares
+    description: Codeshares merge into the lowest number, and other numbers below 1000 stay separate flights.
+    model: int_flight_movements
+    given:
+      - input: ref('int_flights_latest')
+        rows:
+          - {flight_id: klm, airline_code: KL, flight_number: "461", scheduled_at_local: "2026-12-01 23:55:00", direction: arrival, airport_code: AMS, terminal: 3}
+          - {flight_id: kenya, airline_code: KQ, flight_number: "1461", scheduled_at_local: "2026-12-01 23:55:00", direction: arrival, airport_code: AMS, terminal: 3}
+          - {flight_id: delta_ams, airline_code: DL, flight_number: "9575", scheduled_at_local: "2026-12-01 23:55:00", direction: arrival, airport_code: AMS, terminal: 3}
+          - {flight_id: el_al, airline_code: LY, flight_number: "003", scheduled_at_local: "2026-12-03 00:05:00", direction: departure, airport_code: JFK, terminal: 3}
+          - {flight_id: arkia, airline_code: IZ, flight_number: "991", scheduled_at_local: "2026-12-03 00:05:00", direction: departure, airport_code: JFK, terminal: 3}
+          - {flight_id: delta_jfk, airline_code: DL, flight_number: "7426", scheduled_at_local: "2026-12-03 00:05:00", direction: departure, airport_code: JFK, terminal: 3}
+          - {flight_id: with_letter, airline_code: LY, flight_number: "0328A", scheduled_at_local: "2026-12-02 02:05:00", direction: arrival, airport_code: CDG, terminal: 3}
+    expect:
+      rows:
+        - {flight_id: klm, codeshare_count: 2, codeshare_flights: "KQ1461, DL9575"}
+        - {flight_id: el_al, codeshare_count: 1, codeshare_flights: "DL7426"}
+        - {flight_id: arkia, codeshare_count: 0, codeshare_flights: null}
+        - {flight_id: with_letter, codeshare_count: 0, codeshare_flights: null}
+
   - name: test_int_flights_latest_keeps_newest_state
     description: The newest snapshot wins, and flights that left the board are kept.
     model: int_flights_latest

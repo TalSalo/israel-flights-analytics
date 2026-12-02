@@ -17,3 +17,6 @@ dbt/.user.yml
 # Power BI local cache
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
+
+# Local notes
+handoff.md
