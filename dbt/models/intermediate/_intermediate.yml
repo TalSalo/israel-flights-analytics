@@ -28,6 +28,8 @@ models:
         data_tests: [not_null]
       - name: codeshare_flights
         description: Those flight numbers, comma separated. Null when there are none.
+      - name: codeshare_flight_ids
+        description: The flight_id of each of them in int_flights_latest. Null when there are none.
 
 unit_tests:
   - name: test_int_flight_movements_uses_confirmed_flights

@@ -60,7 +60,8 @@ codeshares as (
         actual_time_group,
         1 as slot_rank,
         count(*) as codeshare_count,
-        string_agg(airline_code || flight_number, ', ' order by flight_digits, airline_code) as codeshare_flights
+        string_agg(airline_code || flight_number, ', ' order by flight_digits, airline_code) as codeshare_flights,
+        list(flight_id order by flight_digits, airline_code) as codeshare_flight_ids
     from ranked
     where not is_operating
     group by all
@@ -72,7 +73,8 @@ select
         is_confirmed, is_el_al_codeshare, slot_rank, is_operating
     ),
     coalesce(codeshares.codeshare_count, 0) as codeshare_count,
-    codeshares.codeshare_flights
+    codeshares.codeshare_flights,
+    codeshares.codeshare_flight_ids
 from ranked
 left join codeshares
     using (scheduled_at_local, direction, airport_code, terminal, counter_group, actual_time_group, slot_rank)

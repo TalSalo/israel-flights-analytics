@@ -7,13 +7,28 @@ models:
         data_tests: [not_null, unique]
       - name: airline_code
         description: Operating airline (inferred, see int_flight_movements).
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_airline')
+                field: airline_code
       - name: airport_code
         description: The other airport (origin of arrivals, destination of departures).
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_airport')
+                field: airport_code
       - name: scheduled_date
         description: Date of the scheduled time, Israel local time.
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
       - name: actual_at_local
         description: Landing or take-off time, Israel local time. Null until the flight has landed or departed.
       - name: delay_minutes
@@ -27,6 +42,73 @@ models:
           which is the same 15 minutes plus an assumed 15 minutes of taxi time. Null when there is no delay_minutes.
       - name: is_cancelled
         description: True when the board shows the flight as cancelled.
+        data_tests: [not_null]
+
+  - name: fct_codeshares
+    description: >
+      One row per flight number that an airline sells on another airline's flight. Use it to see how punctual
+      the flights are that an airline sells but does not operate. Do not add its rows to fct_flights: they are the same planes.
+    columns:
+      - name: codeshare_id
+        description: Selling airline, flight number, direction and scheduled time.
+        data_tests: [not_null, unique]
+      - name: seller_airline_code
+        description: Airline that sells the seats (marketing carrier).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_airline')
+                field: airline_code
+      - name: operating_flight_id
+        description: The flight in fct_flights that carries the passengers.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_flights')
+                field: flight_id
+      - name: operating_airline_code
+        description: Airline that operates the flight (inferred, see int_flight_movements).
+        data_tests: [not_null]
+
+  - name: dim_airline
+    description: One row per airline, including airlines that only sell seats on other airlines' flights.
+    columns:
+      - name: airline_code
+        data_tests: [not_null, unique]
+      - name: airline_name
+        description: Newest name on the board, as the source writes it.
+        data_tests: [not_null]
+      - name: operates_flights
+        description: False when the airline only sells seats on other airlines' flights.
+        data_tests: [not_null]
+
+  - name: dim_airport
+    description: >
+      One row per airport at the other end of a flight. Names are as the source writes them, in English and Hebrew.
+      TLV appears when a flight returns to Ben Gurion after take-off.
+    columns:
+      - name: airport_code
+        description: IATA code.
+        data_tests: [not_null, unique]
+      - name: airport_name
+        data_tests: [not_null]
+      - name: city_name
+        data_tests: [not_null]
+      - name: country_name
+        data_tests: [not_null]
+
+  - name: dim_date
+    description: One row per day, from 1 December 2026 to 31 December 2027. A flight outside these dates fails the relationships test.
+    columns:
+      - name: date_day
+        data_tests: [not_null, unique]
+      - name: weekday_number
+        description: 1 is Sunday and 7 is Saturday. Use it to sort weekday_name.
+        data_tests: [not_null]
+      - name: is_weekend
+        description: True on Friday and Saturday.
         data_tests: [not_null]
 
 unit_tests:
@@ -65,3 +147,20 @@ unit_tests:
         - {flight_id: departure_29, is_delayed: false}
         - {flight_id: departure_30, is_delayed: true}
         - {flight_id: cancelled, is_delayed: null}
+
+  - name: test_dim_airline_keeps_newest_name
+    description: An airline that changes its name has one row, and airlines that only sell seats are included.
+    model: dim_airline
+    given:
+      - input: ref('int_flight_movements')
+        rows:
+          - {airline_code: AZ}
+      - input: ref('int_flights_latest')
+        rows:
+          - {airline_code: AZ, airline_name: ITA AIRWAYS, last_seen_at: "2026-12-03 06:00:00+00"}
+          - {airline_code: AZ, airline_name: ALITALIA, last_seen_at: "2026-12-02 06:00:00+00"}
+          - {airline_code: SK, airline_name: SAS, last_seen_at: "2026-12-02 06:00:00+00"}
+    expect:
+      rows:
+        - {airline_code: AZ, airline_name: ITA AIRWAYS, operates_flights: true}
+        - {airline_code: SK, airline_name: SAS, operates_flights: false}
