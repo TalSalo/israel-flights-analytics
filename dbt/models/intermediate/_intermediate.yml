@@ -1,6 +1,8 @@
 models:
   - name: int_flights_latest
-    description: One row per flight with its most recent state across all snapshots. Codeshares are separate rows.
+    description: >
+      One row per flight with its most recent state across all snapshots. Codeshares are separate rows.
+      Flights that left the board before their scheduled time were rescheduled or withdrawn, and are left out.
     columns:
       - name: flight_id
         description: Airline, flight number, direction and scheduled time.
@@ -12,7 +14,7 @@ models:
   - name: int_flight_movements
     description: >
       One row per physical flight. Codeshares are merged into the operating flight,
-      which is inferred from check-in counters, a list of confirmed flights and flight numbers,
+      which is inferred from check-in counters, actual times, a list of confirmed flights and flight numbers,
       because the source does not name it.
     columns:
       - name: flight_id
@@ -96,16 +98,55 @@ unit_tests:
         - {flight_id: arkia, codeshare_count: 0, codeshare_flights: null}
         - {flight_id: with_letter, codeshare_count: 0, codeshare_flights: null}
 
+  - name: test_int_flight_movements_separates_by_actual_time
+    description: >
+      Flights that landed at different times are different planes, and each codeshare follows its own plane.
+      Flights with the same times but different origins are never merged.
+    model: int_flight_movements
+    given:
+      - input: ref('confirmed_operating_flights')
+        rows: []
+      - input: ref('int_flights_latest')
+        rows:
+          - {flight_id: etihad_first, airline_code: EY, flight_number: "595", scheduled_at_local: "2026-12-03 05:55:00", updated_at_local: "2026-12-03 05:47:00", status: LANDED, direction: arrival, airport_code: AUH, terminal: 3}
+          - {flight_id: seller_first, airline_code: LY, flight_number: "9604", scheduled_at_local: "2026-12-03 05:55:00", updated_at_local: "2026-12-03 05:47:00", status: LANDED, direction: arrival, airport_code: AUH, terminal: 3}
+          - {flight_id: etihad_second, airline_code: EY, flight_number: "609", scheduled_at_local: "2026-12-03 05:55:00", updated_at_local: "2026-12-03 06:00:00", status: LANDED, direction: arrival, airport_code: AUH, terminal: 3}
+          - {flight_id: seller_second, airline_code: LY, flight_number: "9610", scheduled_at_local: "2026-12-03 05:55:00", updated_at_local: "2026-12-03 06:00:00", status: LANDED, direction: arrival, airport_code: AUH, terminal: 3}
+          - {flight_id: from_toronto, airline_code: AC, flight_number: "080", scheduled_at_local: "2026-12-02 10:15:00", updated_at_local: "2026-12-02 10:10:00", status: LANDED, direction: arrival, airport_code: YYZ, terminal: 3}
+          - {flight_id: from_elsewhere, airline_code: W6, flight_number: "2097", scheduled_at_local: "2026-12-02 10:15:00", updated_at_local: "2026-12-02 10:10:00", status: LANDED, direction: arrival, airport_code: KRK, terminal: 3}
+    expect:
+      rows:
+        - {flight_id: etihad_first, codeshare_count: 1, codeshare_flights: "LY9604"}
+        - {flight_id: etihad_second, codeshare_count: 1, codeshare_flights: "LY9610"}
+        - {flight_id: from_toronto, codeshare_count: 0, codeshare_flights: null}
+        - {flight_id: from_elsewhere, codeshare_count: 0, codeshare_flights: null}
+
   - name: test_int_flights_latest_keeps_newest_state
-    description: The newest snapshot wins, and flights that left the board are kept.
+    description: The newest snapshot wins, and flights that left the board after their scheduled time are kept.
     model: int_flights_latest
     given:
       - input: ref('stg_iaa__flights')
         rows:
-          - {flight_id: on_board, snapshot_at: "2026-12-02 06:00:00+00", status: LANDED}
-          - {flight_id: on_board, snapshot_at: "2026-12-02 00:00:00+00", status: NOT FINAL}
-          - {flight_id: left_board, snapshot_at: "2026-12-02 00:00:00+00", status: DEPARTED}
+          - {flight_id: on_board, snapshot_at: "2026-12-02 06:00:00+00", scheduled_at_local: "2026-12-02 07:00:00", status: LANDED}
+          - {flight_id: on_board, snapshot_at: "2026-12-02 00:00:00+00", scheduled_at_local: "2026-12-02 07:00:00", status: NOT FINAL}
+          - {flight_id: left_board, snapshot_at: "2026-12-02 00:00:00+00", scheduled_at_local: "2026-12-01 03:00:00", status: DEPARTED}
     expect:
       rows:
         - {flight_id: on_board, last_seen_at: "2026-12-02 06:00:00+00", status: LANDED}
         - {flight_id: left_board, last_seen_at: "2026-12-02 00:00:00+00", status: DEPARTED}
+
+  - name: test_int_flights_latest_drops_rescheduled_flights
+    description: >
+      A flight missing from a snapshot taken before its scheduled time was rescheduled or withdrawn.
+      The second snapshot is at 08:00 in Israel, so a flight scheduled for 07:00 there is kept.
+    model: int_flights_latest
+    given:
+      - input: ref('stg_iaa__flights')
+        rows:
+          - {flight_id: old_time, snapshot_at: "2026-12-02 00:00:00+00", scheduled_at_local: "2026-12-02 23:00:00", status: NOT FINAL}
+          - {flight_id: new_time, snapshot_at: "2026-12-02 06:00:00+00", scheduled_at_local: "2026-12-03 00:50:00", status: NOT FINAL}
+          - {flight_id: already_due, snapshot_at: "2026-12-02 00:00:00+00", scheduled_at_local: "2026-12-02 07:00:00", status: ON TIME}
+    expect:
+      rows:
+        - {flight_id: new_time, last_seen_at: "2026-12-02 06:00:00+00", status: NOT FINAL}
+        - {flight_id: already_due, last_seen_at: "2026-12-02 00:00:00+00", status: ON TIME}

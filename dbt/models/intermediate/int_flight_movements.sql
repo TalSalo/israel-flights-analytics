@@ -1,7 +1,8 @@
 -- One row per physical flight: codeshares are merged into the flight that operates them.
 -- The source does not name the operating airline, so it is inferred.
--- Flights share a slot when they have the same scheduled time, direction, airport, terminal
--- and check-in counters. Within a slot:
+-- Flights share a slot when they have the same scheduled time, direction, airport (the origin of
+-- arrivals), terminal and check-in counters and, once landed or departed, the same actual time.
+-- Different actual times mean different planes. Within a slot:
 --   1. Check-in counters: only El Al uses 78-99, so other airlines there are El Al codeshares.
 --   2. Confirmed flights: numbers in the confirmed_operating_flights seed operate.
 --   3. No counters yet (all arrivals, many future departures): a flight is an El Al codeshare
@@ -13,6 +14,7 @@ with flights as (
     select
         *,
         coalesce(check_in_counters, 'none') as counter_group,
+        case when status in ('LANDED', 'DEPARTED') then updated_at_local::varchar else 'none' end as actual_time_group,
         -- Digits only, because a flight number can carry a letter (0328A).
         regexp_extract(flight_number, '[0-9]+')::integer as flight_digits,
         flight_digits // 1000 as number_range
@@ -40,7 +42,7 @@ ranked as (
     select
         *,
         row_number() over (
-            partition by scheduled_at_local, direction, airport_code, terminal, counter_group
+            partition by scheduled_at_local, direction, airport_code, terminal, counter_group, actual_time_group
             order by is_el_al_codeshare, is_confirmed desc, flight_digits, airline_code
         ) as slot_rank,
         slot_rank = 1
@@ -55,6 +57,7 @@ codeshares as (
         airport_code,
         terminal,
         counter_group,
+        actual_time_group,
         1 as slot_rank,
         count(*) as codeshare_count,
         string_agg(airline_code || flight_number, ', ' order by flight_digits, airline_code) as codeshare_flights
@@ -65,11 +68,12 @@ codeshares as (
 
 select
     ranked.* exclude (
-        counter_group, flight_digits, number_range, is_confirmed, is_el_al_codeshare, slot_rank, is_operating
+        counter_group, actual_time_group, flight_digits, number_range,
+        is_confirmed, is_el_al_codeshare, slot_rank, is_operating
     ),
     coalesce(codeshares.codeshare_count, 0) as codeshare_count,
     codeshares.codeshare_flights
 from ranked
 left join codeshares
-    using (scheduled_at_local, direction, airport_code, terminal, counter_group, slot_rank)
+    using (scheduled_at_local, direction, airport_code, terminal, counter_group, actual_time_group, slot_rank)
 where ranked.is_operating
