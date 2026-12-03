@@ -1,0 +1,67 @@
+models:
+  - name: fct_flights
+    description: One row per physical flight, including cancelled flights and flights that have not happened yet.
+    columns:
+      - name: flight_id
+        description: Operating airline, flight number, direction and scheduled time.
+        data_tests: [not_null, unique]
+      - name: airline_code
+        description: Operating airline (inferred, see int_flight_movements).
+        data_tests: [not_null]
+      - name: airport_code
+        description: The other airport (origin of arrivals, destination of departures).
+        data_tests: [not_null]
+      - name: scheduled_date
+        description: Date of the scheduled time, Israel local time.
+        data_tests: [not_null]
+      - name: actual_at_local
+        description: Landing or take-off time, Israel local time. Null until the flight has landed or departed.
+      - name: delay_minutes
+        description: >
+          Minutes from the scheduled time to landing or take-off. Negative when early, null when there is no actual time.
+          Departures are scheduled at the gate but recorded at take-off, so their delay includes taxi time.
+          Do not compare it directly with arrivals.
+      - name: is_delayed
+        description: >
+          Arrivals: landed 15 minutes or more after schedule. Departures: took off 30 minutes or more after schedule,
+          which is the same 15 minutes plus an assumed 15 minutes of taxi time. Null when there is no delay_minutes.
+      - name: is_cancelled
+        description: True when the board shows the flight as cancelled.
+        data_tests: [not_null]
+
+unit_tests:
+  - name: test_fct_flights_calculates_delay
+    description: Only flights that landed or departed have a delay. It can be negative and can pass midnight.
+    model: fct_flights
+    given:
+      - input: ref('int_flight_movements')
+        rows:
+          - {flight_id: early, status: LANDED, scheduled_at_local: "2026-12-02 10:15:00", updated_at_local: "2026-12-02 10:10:00"}
+          - {flight_id: past_midnight, status: DEPARTED, scheduled_at_local: "2026-12-02 23:50:00", updated_at_local: "2026-12-03 00:20:00"}
+          - {flight_id: cancelled, status: CANCELED, scheduled_at_local: "2026-12-02 06:30:00", updated_at_local: "2026-12-02 06:30:00"}
+          - {flight_id: expected_late, status: DELAYED, scheduled_at_local: "2026-12-04 08:00:00", updated_at_local: "2026-12-04 09:00:00"}
+    expect:
+      rows:
+        - {flight_id: early, scheduled_date: "2026-12-02", delay_minutes: -5, is_cancelled: false}
+        - {flight_id: past_midnight, scheduled_date: "2026-12-02", delay_minutes: 30, is_cancelled: false}
+        - {flight_id: cancelled, scheduled_date: "2026-12-02", delay_minutes: null, is_cancelled: true}
+        - {flight_id: expected_late, scheduled_date: "2026-12-04", delay_minutes: null, is_cancelled: false}
+
+  - name: test_fct_flights_flags_delayed_flights
+    description: Arrivals are delayed from 15 minutes and departures from 30. Flights without an actual time have no flag.
+    model: fct_flights
+    given:
+      - input: ref('int_flight_movements')
+        rows:
+          - {flight_id: arrival_14, direction: arrival, status: LANDED, scheduled_at_local: "2026-12-02 10:00:00", updated_at_local: "2026-12-02 10:14:00"}
+          - {flight_id: arrival_15, direction: arrival, status: LANDED, scheduled_at_local: "2026-12-02 10:00:00", updated_at_local: "2026-12-02 10:15:00"}
+          - {flight_id: departure_29, direction: departure, status: DEPARTED, scheduled_at_local: "2026-12-02 10:00:00", updated_at_local: "2026-12-02 10:29:00"}
+          - {flight_id: departure_30, direction: departure, status: DEPARTED, scheduled_at_local: "2026-12-02 10:00:00", updated_at_local: "2026-12-02 10:30:00"}
+          - {flight_id: cancelled, direction: departure, status: CANCELED, scheduled_at_local: "2026-12-02 10:00:00", updated_at_local: "2026-12-02 10:00:00"}
+    expect:
+      rows:
+        - {flight_id: arrival_14, is_delayed: false}
+        - {flight_id: arrival_15, is_delayed: true}
+        - {flight_id: departure_29, is_delayed: false}
+        - {flight_id: departure_30, is_delayed: true}
+        - {flight_id: cancelled, is_delayed: null}
