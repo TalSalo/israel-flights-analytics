@@ -1,10 +1,11 @@
 name: Snapshot
 
-# The source drops flights about a day after they land or depart,
-# so a snapshot every 6 hours catches each flight's final status.
+# The source drops flights about a day after they land or depart, so a few snapshots
+# a day catch each flight's final status. GitHub skips many scheduled runs, so it tries
+# every hour and saves only when the newest snapshot is at least 5 hours old.
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,13 +18,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Check if a snapshot is due
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          newest=$(ls data/raw | tail -n 1 | grep -oE '[0-9]{8}T[0-9]{6}')
+          saved_at=$(date -u -d "${newest:0:8} ${newest:9:2}:${newest:11:2}:${newest:13:2}" +%s)
+          age_minutes=$(( ($(date +%s) - saved_at) / 60 ))
+          if [ "$EVENT" = "schedule" ] && [ "$age_minutes" -lt 300 ]; then due=false; else due=true; fi
+          echo "Newest snapshot is $age_minutes minutes old, due: $due"
+          echo "due=$due" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v7
+        if: steps.check.outputs.due == 'true'
         with:
           python-version: "3.13"
           cache: pip
-      - run: pip install -r requirements.txt
-      - run: python -m ingestion.fetch_flights
+      - name: Save the snapshot
+        if: steps.check.outputs.due == 'true'
+        run: |
+          pip install -r requirements.txt
+          python -m ingestion.fetch_flights
       - name: Commit the snapshot
+        if: steps.check.outputs.due == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
