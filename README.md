@@ -32,6 +32,10 @@ Every page can be filtered by date and terminal. On the Punctuality page, hoveri
 
 ![Who sells and who flies page](docs/images/who_sells_and_who_flies.png)
 
+## Written analysis
+
+[israel-flight-analytics.docx](israel-flight-analytics.docx) describes the findings in words: the busiest airline and country, and how delays differ between arrivals and departures. The numbers are from 5 December 2026. It is still a work in progress.
+
 ## Run it
 
 Requires Python 3.13. In PowerShell:
@@ -52,7 +56,7 @@ python -m reporting.export_marts    # write the reporting tables to data/marts a
 
 ## How it was built
 
-This project was built entirely with [Claude Code](https://claude.com/claude-code). Claude wrote the code, models, tests, report files and documentation. The author set the goals, made the decisions, chose the report design and checked the results in Power BI.
+This project was built entirely with [Claude Code](https://claude.com/claude-code). Claude wrote the code, models, tests, report files and documentation. The author set the goals, made the decisions, chose the report design and checked the results in Power BI. The author writes the written analysis; Claude filled in its numbers from the reporting tables.
 
 - Time: about 7 hours.
 - Tokens: about 30 million recorded. About 97% of them are the conversation being read again from cache at each step, and about 200,000 were written by Claude. The logs of the first sessions were lost, so the real total is higher.
@@ -67,6 +71,7 @@ This project was built entirely with [Claude Code](https://claude.com/claude-cod
 | `automation/` | Creates the online timer that starts the snapshots |
 | `powerbi/` | Power BI project: data model and report pages as text files |
 | `docs/images/` | Screenshots of the report |
+| `israel-flight-analytics.docx` | Written analysis of the findings |
 | `tests/` | Python tests and the sample snapshot used in CI |
 | `data/raw/` | Parquet snapshots, one file per run |
 | `.github/workflows/` | CI (pytest and `dbt build`), and the scheduled snapshot that also publishes the tables |
