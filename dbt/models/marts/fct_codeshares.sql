@@ -15,6 +15,7 @@ select
     flights.airline_code as operating_airline_code,
     flights.direction,
     flights.airport_code,
+    flights.terminal,
     flights.scheduled_date,
     flights.delay_minutes,
     flights.is_delayed,

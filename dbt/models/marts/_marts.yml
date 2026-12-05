@@ -21,6 +21,14 @@ models:
               arguments:
                 to: ref('dim_airport')
                 field: airport_code
+      - name: terminal
+        description: Terminal at Ben Gurion.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_terminal')
+                field: terminal
       - name: scheduled_date
         description: Date of the scheduled time, Israel local time.
         data_tests:
@@ -71,6 +79,14 @@ models:
       - name: operating_airline_code
         description: Airline that operates the flight (inferred, see int_flight_movements).
         data_tests: [not_null]
+      - name: terminal
+        description: Terminal of the operating flight.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_terminal')
+                field: terminal
 
   - name: dim_airline
     description: One row per airline, including airlines that only sell seats on other airlines' flights.
@@ -97,6 +113,15 @@ models:
       - name: city_name
         data_tests: [not_null]
       - name: country_name
+        data_tests: [not_null]
+
+  - name: dim_terminal
+    description: One row per terminal at Ben Gurion that has flights.
+    columns:
+      - name: terminal
+        data_tests: [not_null, unique]
+      - name: terminal_name
+        description: For example Terminal 3.
         data_tests: [not_null]
 
   - name: dim_date
