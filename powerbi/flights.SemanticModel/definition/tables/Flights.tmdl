@@ -105,6 +105,7 @@ table Flights
 
 	column Terminal
 		dataType: int64
+		isHidden
 		formatString: 0
 		lineageTag: dd1ffa43-e0bb-4717-9a52-15f1e90688df
 		summarizeBy: none

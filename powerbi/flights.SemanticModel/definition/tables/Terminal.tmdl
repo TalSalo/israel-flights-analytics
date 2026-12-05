@@ -1,0 +1,29 @@
+/// Terminal at Ben Gurion. Filters Flights and Codeshares together.
+table Terminal
+	lineageTag: ee4c5cfe-78bd-4a9e-9fbe-374cd21ab264
+
+	column 'Terminal Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4297cef3-e876-4f0c-889b-14265bf260f0
+		summarizeBy: none
+		sourceColumn: Terminal Number
+
+	column Terminal
+		dataType: string
+		lineageTag: 9fb4bed6-45d5-4e70-a107-13102e418298
+		summarizeBy: none
+		sourceColumn: Terminal
+		sortByColumn: 'Terminal Number'
+
+	partition Terminal = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(MartsUrl, [RelativePath = "dim_terminal.parquet"])),
+				    Selected = Table.SelectColumns(Source, {"terminal", "terminal_name"}),
+				    Renamed = Table.RenameColumns(Selected, {{"terminal", "Terminal Number"}, {"terminal_name", "Terminal"}})
+				in
+				    Renamed
+

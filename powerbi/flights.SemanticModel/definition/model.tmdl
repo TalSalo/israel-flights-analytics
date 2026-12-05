@@ -12,7 +12,7 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode"]
 
-annotation PBI_QueryOrder = ["Flights","Codeshares","Airline","Operating Airline","Airport","Date","MartsUrl"]
+annotation PBI_QueryOrder = ["Flights","Codeshares","Airline","Operating Airline","Airport","Date","Terminal","MartsUrl"]
 
 ref table Flights
 ref table Codeshares
@@ -20,6 +20,7 @@ ref table Airline
 ref table 'Operating Airline'
 ref table Airport
 ref table Date
+ref table Terminal
 
 ref cultureInfo en-US
 

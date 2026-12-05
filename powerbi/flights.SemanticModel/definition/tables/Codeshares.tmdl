@@ -118,13 +118,21 @@ table Codeshares
 		summarizeBy: none
 		sourceColumn: Cancelled
 
+	column Terminal
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b19dda18-e275-43bb-9a88-3c32313c81c3
+		summarizeBy: none
+		sourceColumn: Terminal
+
 	partition Codeshares = m
 		mode: import
 		source =
 				let
 				    Source = Parquet.Document(Web.Contents(MartsUrl, [RelativePath = "fct_codeshares.parquet"])),
-				    Selected = Table.SelectColumns(Source, {"codeshare_id", "seller_airline_code", "seller_flight_number", "operating_flight_id", "operating_airline_code", "direction", "airport_code", "scheduled_date", "delay_minutes", "is_delayed", "is_cancelled"}),
-				    Renamed = Table.RenameColumns(Selected, {{"codeshare_id", "Codeshare ID"}, {"seller_airline_code", "Seller Airline Code"}, {"seller_flight_number", "Seller Flight Number"}, {"operating_flight_id", "Operating Flight ID"}, {"operating_airline_code", "Operating Airline Code"}, {"direction", "Direction"}, {"airport_code", "Airport Code"}, {"scheduled_date", "Scheduled Date"}, {"delay_minutes", "Delay Minutes"}, {"is_delayed", "Delayed"}, {"is_cancelled", "Cancelled"}})
+				    Selected = Table.SelectColumns(Source, {"codeshare_id", "seller_airline_code", "seller_flight_number", "operating_flight_id", "operating_airline_code", "direction", "airport_code", "terminal", "scheduled_date", "delay_minutes", "is_delayed", "is_cancelled"}),
+				    Renamed = Table.RenameColumns(Selected, {{"codeshare_id", "Codeshare ID"}, {"seller_airline_code", "Seller Airline Code"}, {"seller_flight_number", "Seller Flight Number"}, {"operating_flight_id", "Operating Flight ID"}, {"operating_airline_code", "Operating Airline Code"}, {"direction", "Direction"}, {"airport_code", "Airport Code"}, {"terminal", "Terminal"}, {"scheduled_date", "Scheduled Date"}, {"delay_minutes", "Delay Minutes"}, {"is_delayed", "Delayed"}, {"is_cancelled", "Cancelled"}})
 				in
 				    Renamed
 

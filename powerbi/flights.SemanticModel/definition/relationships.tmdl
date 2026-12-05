@@ -26,3 +26,11 @@ relationship 'Codeshares to Date'
 	fromColumn: Codeshares.'Scheduled Date'
 	toColumn: Date.Date
 
+relationship 'Flights to Terminal'
+	fromColumn: Flights.Terminal
+	toColumn: Terminal.'Terminal Number'
+
+relationship 'Codeshares to Terminal'
+	fromColumn: Codeshares.Terminal
+	toColumn: Terminal.'Terminal Number'
+
