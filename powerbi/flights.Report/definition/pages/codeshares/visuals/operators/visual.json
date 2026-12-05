@@ -4,10 +4,10 @@
   "position": {
     "x": 1250,
     "y": 700,
-    "z": 7000,
+    "z": 6000,
     "height": 350,
     "width": 630,
-    "tabOrder": 7000
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "clusteredBarChart",

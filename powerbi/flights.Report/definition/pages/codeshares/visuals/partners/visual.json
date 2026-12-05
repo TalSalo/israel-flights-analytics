@@ -4,10 +4,10 @@
   "position": {
     "x": 40,
     "y": 700,
-    "z": 6000,
+    "z": 5000,
     "height": 350,
     "width": 1190,
-    "tabOrder": 6000
+    "tabOrder": 5000
   },
   "visual": {
     "visualType": "tableEx",
@@ -363,5 +363,85 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "1bed409be937e98ed7b9",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Airline"
+              }
+            },
+            "Property": "Airline"
+          }
+        },
+        "type": "Categorical",
+        "isHiddenInViewMode": true
+      },
+      {
+        "name": "62a590a32885998ac821",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Operating Airline"
+              }
+            },
+            "Property": "Operating Airline"
+          }
+        },
+        "type": "Categorical",
+        "isHiddenInViewMode": true
+      },
+      {
+        "name": "2a2f85bfb8c7168e4a4c",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Codeshares"
+              }
+            },
+            "Property": "Completed Flights Sold"
+          }
+        },
+        "type": "Advanced",
+        "isHiddenInViewMode": true
+      },
+      {
+        "name": "bcf96179e74b22d22f97",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Codeshares"
+              }
+            },
+            "Property": "Arrivals Sold Delayed %"
+          }
+        },
+        "type": "Advanced",
+        "isHiddenInViewMode": true
+      },
+      {
+        "name": "9adac01ebc34f673965c",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Codeshares"
+              }
+            },
+            "Property": "Departures Sold Delayed %"
+          }
+        },
+        "type": "Advanced",
+        "isHiddenInViewMode": true
+      }
+    ],
+    "filterSortOrder": "Ascending"
   }
 }
