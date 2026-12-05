@@ -24,7 +24,7 @@ Open `powerbi/flights.pbip` in a current Power BI Desktop and click Refresh. It 
 | Punctuality | Delayed arrivals and departures by airline and country |
 | Who sells and who flies | How often customers are delayed when an airline sells them a seat on a partner's plane |
 
-Every page can be filtered by date and terminal. Collection started on 2 December 2026, so there are still few flights per airline. The screenshots are from 5 December 2026.
+Every page can be filtered by date and terminal. On the Punctuality page, hovering over a country shows its airports with 10 or more flights, so a handful of flights cannot swing a percentage. It shows where delays happen, not why: the source gives no delay reasons. Collection started on 2 December 2026, so there are still few flights per airline. The screenshots are from 5 December 2026.
 
 ![Overview page](docs/images/overview.png)
 

@@ -3,7 +3,9 @@
   "pageOrder": [
     "overview",
     "punctuality",
-    "codeshares"
+    "codeshares",
+    "airports_arrivals",
+    "airports_departures"
   ],
   "activePageName": "codeshares"
 }
