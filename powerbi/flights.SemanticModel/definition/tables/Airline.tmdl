@@ -1,0 +1,32 @@
+/// All airlines. Filters Flights by operating airline and Codeshares by selling airline.
+table Airline
+	lineageTag: 10341375-8e41-40aa-af43-a1ea5aa76453
+
+	column 'Airline Code'
+		dataType: string
+		lineageTag: 68abbc23-cb6d-4ab6-89c2-91d528e9324c
+		summarizeBy: none
+		sourceColumn: Airline Code
+
+	column Airline
+		dataType: string
+		lineageTag: 06ab4274-8d32-4e7c-b6ac-eacdada563fe
+		summarizeBy: none
+		sourceColumn: Airline
+
+	column 'Operates Flights'
+		dataType: boolean
+		lineageTag: f86b0997-ffb7-4ae0-9791-9d11b608c2f1
+		summarizeBy: none
+		sourceColumn: Operates Flights
+
+	partition Airline = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(MartsUrl, [RelativePath = "dim_airline.parquet"])),
+				    Selected = Table.SelectColumns(Source, {"airline_code", "airline_name", "operates_flights"}),
+				    Renamed = Table.RenameColumns(Selected, {{"airline_code", "Airline Code"}, {"airline_name", "Airline"}, {"operates_flights", "Operates Flights"}})
+				in
+				    Renamed
+

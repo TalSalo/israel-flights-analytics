@@ -1,0 +1,75 @@
+/// One row per day. The week starts on Sunday, and the weekend is Friday and Saturday.
+table Date
+	lineageTag: b0d79fa4-6305-455a-9e27-4cf6fb7b776d
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: Short Date
+		lineageTag: 2165ecc1-bd82-408b-b13c-479b7475bbd7
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 2803728a-d20a-4d96-af9e-2ed9c35cbb78
+		summarizeBy: none
+		sourceColumn: Year
+
+	column 'Month Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6d41da6e-05b8-4fd0-8f6d-66bc76ab18d6
+		summarizeBy: none
+		sourceColumn: Month Number
+
+	column Month
+		dataType: string
+		lineageTag: a1ff6710-c58e-4921-be1d-e340c30661a0
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month Number'
+
+	column 'Weekday Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5fac7320-80dd-45f1-99f2-d3942dbe7cec
+		summarizeBy: none
+		sourceColumn: Weekday Number
+
+	column Weekday
+		dataType: string
+		lineageTag: 94294d26-85e0-401d-9a1a-493a92c30c95
+		summarizeBy: none
+		sourceColumn: Weekday
+		sortByColumn: 'Weekday Number'
+
+	column Weekend
+		dataType: boolean
+		lineageTag: b24dc161-be04-4890-a5f6-844f8d3f2875
+		summarizeBy: none
+		sourceColumn: Weekend
+
+	/// True when flights landed or departed on this day. Keeps empty days out of the date filter.
+	column 'Has Completed Flights' = COUNTROWS(FILTER(RELATEDTABLE(Flights), NOT ISBLANK(Flights[Delay Minutes]))) > 0
+		dataType: boolean
+		isHidden
+		lineageTag: 99b3651a-2e66-45ee-9d91-fe9e7a9d005d
+		summarizeBy: none
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(MartsUrl, [RelativePath = "dim_date.parquet"])),
+				    Selected = Table.SelectColumns(Source, {"date_day", "year", "month_number", "month_name", "weekday_number", "weekday_name", "is_weekend"}),
+				    Renamed = Table.RenameColumns(Selected, {{"date_day", "Date"}, {"year", "Year"}, {"month_number", "Month Number"}, {"month_name", "Month"}, {"weekday_number", "Weekday Number"}, {"weekday_name", "Weekday"}, {"is_weekend", "Weekend"}})
+				in
+				    Renamed
+

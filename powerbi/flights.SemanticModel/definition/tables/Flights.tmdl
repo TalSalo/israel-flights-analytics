@@ -1,0 +1,184 @@
+/// One row per physical flight, on the operating airline. Codeshares are not counted again.
+table Flights
+	lineageTag: 253ca431-7d18-4fcc-a3ef-0335746bcaef
+
+	/// All flights, including cancelled flights and flights that have not happened yet.
+	measure 'Total Flights' = COUNTROWS(Flights)
+		formatString: #,0
+		lineageTag: 91d4f1f4-1266-4e28-ae65-464e9146cc68
+
+	/// Flights that landed or departed.
+	measure 'Completed Flights' = COUNT(Flights[Delay Minutes])
+		formatString: #,0
+		lineageTag: d3c45491-1be0-491b-86c0-85d555b92471
+
+	/// Arrivals from 15 minutes after schedule, departures from 30, because the board records take-off and not the gate.
+	measure 'Delayed Flights' = CALCULATE([Total Flights], Flights[Delayed] = TRUE())
+		formatString: #,0
+		lineageTag: 2d94d4bf-ea41-451b-a384-70a5bc93c7aa
+
+	/// Share of completed flights that were delayed. Do not compare arrivals with departures.
+	measure 'Delayed %' = DIVIDE([Delayed Flights], [Completed Flights])
+		formatString: 0.0%
+		lineageTag: 1477f11e-f633-42a6-b2fd-cb7f3662bdb7
+
+	/// Flights shown as cancelled.
+	measure 'Cancelled Flights' = CALCULATE([Total Flights], Flights[Cancelled] = TRUE())
+		formatString: #,0
+		lineageTag: ab143c38-5497-4184-9eba-93ed9f53d3c5
+
+	/// Cancelled flights out of completed and cancelled flights.
+	measure 'Cancelled %' = DIVIDE([Cancelled Flights], [Completed Flights] + [Cancelled Flights])
+		formatString: 0.0%
+		lineageTag: 1ff0e2ad-40f8-4f14-9af1-f5e69e011306
+
+	/// Minutes after schedule, negative when early. Departures include taxi time.
+	measure 'Average Delay (min)' = AVERAGE(Flights[Delay Minutes])
+		formatString: 0.0
+		lineageTag: 78c49a36-f492-4a84-a346-db12c7eaf6a2
+
+	/// Typical delay. Less affected by a few very late flights than the average.
+	measure 'Median Delay (min)' = MEDIAN(Flights[Delay Minutes])
+		formatString: 0
+		lineageTag: 29f64662-6308-4787-bbe6-f454157d4211
+
+	/// Share of completed arrivals that landed 15 minutes or more after schedule.
+	measure 'Arrivals Delayed %' = CALCULATE([Delayed %], KEEPFILTERS(Flights[Direction] = "arrival"))
+		formatString: 0.0%
+		lineageTag: 35986992-8e1f-494d-99c9-3292808c3be2
+
+	/// Share of completed departures that took off 30 minutes or more after schedule.
+	measure 'Departures Delayed %' = CALCULATE([Delayed %], KEEPFILTERS(Flights[Direction] = "departure"))
+		formatString: 0.0%
+		lineageTag: 9595c038-e4ff-4d4d-b230-dc4fbaf55a6c
+
+	/// Typical delay of arrivals, in minutes after schedule.
+	measure 'Arrivals Median Delay (min)' = CALCULATE([Median Delay (min)], KEEPFILTERS(Flights[Direction] = "arrival"))
+		formatString: 0
+		lineageTag: 1590549d-3648-4962-bd5d-fc6d3664e84c
+
+	/// Typical delay of departures, in minutes after schedule. Includes taxi time, because take-off is recorded.
+	measure 'Departures Median Delay (min)' = CALCULATE([Median Delay (min)], KEEPFILTERS(Flights[Direction] = "departure"))
+		formatString: 0
+		lineageTag: 23010852-7415-473e-a7ca-5f3d619c6a90
+
+	/// First and last scheduled date with completed flights, as text for titles.
+	measure 'Data Period' =
+			VAR Completed = FILTER(Flights, NOT ISBLANK(Flights[Delay Minutes]))
+			RETURN
+			    "Completed flights, " & FORMAT(MINX(Completed, Flights[Scheduled Date]), "d mmm yyyy")
+			        & " to " & FORMAT(MAXX(Completed, Flights[Scheduled Date]), "d mmm yyyy")
+		lineageTag: 7ae6f857-f367-4719-a6d2-e5af0b09e3b9
+
+	column 'Flight ID'
+		dataType: string
+		isHidden
+		lineageTag: 03d85c30-c5f0-409e-a9c6-9f01538db758
+		summarizeBy: none
+		sourceColumn: Flight ID
+
+	column Direction
+		dataType: string
+		lineageTag: f57b731b-4124-4e0e-a4d4-a649964cff9e
+		summarizeBy: none
+		sourceColumn: Direction
+
+	column 'Airline Code'
+		dataType: string
+		isHidden
+		lineageTag: 8014f8be-b76d-48a8-aee4-59c5f898d963
+		summarizeBy: none
+		sourceColumn: Airline Code
+
+	column 'Flight Number'
+		dataType: string
+		lineageTag: aa289ec3-3a64-4524-99cb-c5c337c8bb29
+		summarizeBy: none
+		sourceColumn: Flight Number
+
+	column 'Airport Code'
+		dataType: string
+		isHidden
+		lineageTag: 53477c5f-ed3a-4dc5-a9e7-fd411e52a963
+		summarizeBy: none
+		sourceColumn: Airport Code
+
+	column Terminal
+		dataType: int64
+		formatString: 0
+		lineageTag: dd1ffa43-e0bb-4717-9a52-15f1e90688df
+		summarizeBy: none
+		sourceColumn: Terminal
+
+	column 'Scheduled Date'
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: f9d4c3ce-ca4b-4a52-863d-efdda64e94c5
+		summarizeBy: none
+		sourceColumn: Scheduled Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Scheduled Time'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 654a8835-a4f5-4929-b193-51b259b1b24b
+		summarizeBy: none
+		sourceColumn: Scheduled Time
+
+	column 'Actual Time'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 6d1b03d7-5719-4995-9200-ef17cc74cd45
+		summarizeBy: none
+		sourceColumn: Actual Time
+
+	column 'Delay Minutes'
+		dataType: int64
+		formatString: 0
+		lineageTag: f755a200-f520-4491-a4ba-3af43e415df3
+		summarizeBy: none
+		sourceColumn: Delay Minutes
+
+	column Delayed
+		dataType: boolean
+		lineageTag: b24ebcde-0c89-4810-92f4-5b73253ee7f5
+		summarizeBy: none
+		sourceColumn: Delayed
+
+	column Cancelled
+		dataType: boolean
+		lineageTag: 81935264-e970-4c6b-8ea2-2bcf37946185
+		summarizeBy: none
+		sourceColumn: Cancelled
+
+	column Status
+		dataType: string
+		lineageTag: a586fbf2-6f48-4614-bb65-ffae5c5fa190
+		summarizeBy: none
+		sourceColumn: Status
+
+	column 'Codeshare Count'
+		dataType: int64
+		formatString: 0
+		lineageTag: fd398672-6a45-4e17-b278-b6facc412fa2
+		summarizeBy: none
+		sourceColumn: Codeshare Count
+
+	column 'Codeshare Flights'
+		dataType: string
+		lineageTag: 932402d5-0ce6-43fc-8f65-32104db6ddcc
+		summarizeBy: none
+		sourceColumn: Codeshare Flights
+
+	partition Flights = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(MartsUrl, [RelativePath = "fct_flights.parquet"])),
+				    Selected = Table.SelectColumns(Source, {"flight_id", "direction", "airline_code", "flight_number", "airport_code", "terminal", "scheduled_date", "scheduled_at_local", "actual_at_local", "delay_minutes", "is_delayed", "is_cancelled", "status", "codeshare_count", "codeshare_flights"}),
+				    Renamed = Table.RenameColumns(Selected, {{"flight_id", "Flight ID"}, {"direction", "Direction"}, {"airline_code", "Airline Code"}, {"flight_number", "Flight Number"}, {"airport_code", "Airport Code"}, {"terminal", "Terminal"}, {"scheduled_date", "Scheduled Date"}, {"scheduled_at_local", "Scheduled Time"}, {"actual_at_local", "Actual Time"}, {"delay_minutes", "Delay Minutes"}, {"is_delayed", "Delayed"}, {"is_cancelled", "Cancelled"}, {"status", "Status"}, {"codeshare_count", "Codeshare Count"}, {"codeshare_flights", "Codeshare Flights"}})
+				in
+				    Renamed
+

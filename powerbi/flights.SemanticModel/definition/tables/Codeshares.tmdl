@@ -1,0 +1,132 @@
+/// One row per flight number that an airline sells on another airline's flight. These are the same planes as in Flights, so do not add the two.
+table Codeshares
+	lineageTag: 3c3e2d44-eb4f-437b-ad4f-626729ba2eee
+
+	/// Flight numbers sold on other airlines' flights.
+	measure 'Flights Sold' = COUNTROWS(Codeshares)
+		formatString: #,0
+		lineageTag: fd0d8630-41ad-4fe5-92ac-61839ddfd640
+
+	/// Sold flights that landed or departed.
+	measure 'Completed Flights Sold' = COUNT(Codeshares[Delay Minutes])
+		formatString: #,0
+		lineageTag: 484358b2-6cad-4a4f-b366-c0b90a7f72ae
+
+	/// Sold flights that were delayed, with the same rule as Delayed Flights.
+	measure 'Delayed Flights Sold' = CALCULATE([Flights Sold], Codeshares[Delayed] = TRUE())
+		formatString: #,0
+		lineageTag: bae9f0c2-dce3-457b-b199-56a7b20e59db
+
+	/// How often customers of the selling airline were delayed on a partner's plane.
+	measure 'Delayed % of Flights Sold' = DIVIDE([Delayed Flights Sold], [Completed Flights Sold])
+		formatString: 0.0%
+		lineageTag: 26cc8a4d-64bb-49ce-ac4b-c2d302530195
+
+	/// Typical delay of the flights an airline sells but does not operate.
+	measure 'Median Delay of Flights Sold (min)' = MEDIAN(Codeshares[Delay Minutes])
+		formatString: 0
+		lineageTag: 69ee7ad2-ddb8-41a4-9031-80d9f721d644
+
+	/// Delayed share of the arrivals that airlines sell on a partner's plane, from 15 minutes after schedule.
+	measure 'Arrivals Sold Delayed %' = CALCULATE([Delayed % of Flights Sold], KEEPFILTERS(Codeshares[Direction] = "arrival"))
+		formatString: 0.0%
+		lineageTag: 599fff31-2ce2-488a-a694-1b49c8bd05f9
+
+	/// Delayed share of the departures that airlines sell on a partner's plane, from 30 minutes after schedule.
+	measure 'Departures Sold Delayed %' = CALCULATE([Delayed % of Flights Sold], KEEPFILTERS(Codeshares[Direction] = "departure"))
+		formatString: 0.0%
+		lineageTag: 5ddbd031-cca5-49c0-a389-a953c0926531
+
+	/// Airlines that sold seats on completed flights of other airlines.
+	measure 'Selling Airlines' = CALCULATE(DISTINCTCOUNT(Codeshares[Seller Airline Code]), NOT ISBLANK(Codeshares[Delay Minutes]))
+		formatString: 0
+		lineageTag: d510a50d-9d6e-4b39-b18c-2d0f115de172
+
+	column 'Codeshare ID'
+		dataType: string
+		isHidden
+		lineageTag: 368c895f-9990-4282-81c1-ff5799974d7e
+		summarizeBy: none
+		sourceColumn: Codeshare ID
+
+	column 'Seller Airline Code'
+		dataType: string
+		isHidden
+		lineageTag: 3e2a76c3-7e40-47b8-b020-f06380cc6c5d
+		summarizeBy: none
+		sourceColumn: Seller Airline Code
+
+	column 'Seller Flight Number'
+		dataType: string
+		lineageTag: bc5716b8-930c-4d6f-8a1b-fab62f4824ed
+		summarizeBy: none
+		sourceColumn: Seller Flight Number
+
+	column 'Operating Flight ID'
+		dataType: string
+		isHidden
+		lineageTag: 2a3fb02c-90f4-422c-8743-e232477b738b
+		summarizeBy: none
+		sourceColumn: Operating Flight ID
+
+	column 'Operating Airline Code'
+		dataType: string
+		isHidden
+		lineageTag: fe0e778b-867a-4991-b315-2bea4933dda5
+		summarizeBy: none
+		sourceColumn: Operating Airline Code
+
+	column Direction
+		dataType: string
+		lineageTag: a99fefe6-58aa-4765-b167-ff986054ebf1
+		summarizeBy: none
+		sourceColumn: Direction
+
+	column 'Airport Code'
+		dataType: string
+		isHidden
+		lineageTag: 90c1e23b-9e4c-44bf-ba87-25ef443fa916
+		summarizeBy: none
+		sourceColumn: Airport Code
+
+	column 'Scheduled Date'
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: ac5b7898-4ef4-4562-a9d1-a49dae49ae5c
+		summarizeBy: none
+		sourceColumn: Scheduled Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Delay Minutes'
+		dataType: int64
+		formatString: 0
+		lineageTag: 0d0d2870-de31-4cd6-bc3c-d775a00a0390
+		summarizeBy: none
+		sourceColumn: Delay Minutes
+
+	column Delayed
+		dataType: boolean
+		lineageTag: 8abb1d7a-bf2c-41b3-a418-35acc1461868
+		summarizeBy: none
+		sourceColumn: Delayed
+
+	column Cancelled
+		dataType: boolean
+		lineageTag: a9c27577-601a-4f95-b7aa-c9eaafec203e
+		summarizeBy: none
+		sourceColumn: Cancelled
+
+	partition Codeshares = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(MartsUrl, [RelativePath = "fct_codeshares.parquet"])),
+				    Selected = Table.SelectColumns(Source, {"codeshare_id", "seller_airline_code", "seller_flight_number", "operating_flight_id", "operating_airline_code", "direction", "airport_code", "scheduled_date", "delay_minutes", "is_delayed", "is_cancelled"}),
+				    Renamed = Table.RenameColumns(Selected, {{"codeshare_id", "Codeshare ID"}, {"seller_airline_code", "Seller Airline Code"}, {"seller_flight_number", "Seller Flight Number"}, {"operating_flight_id", "Operating Flight ID"}, {"operating_airline_code", "Operating Airline Code"}, {"direction", "Direction"}, {"airport_code", "Airport Code"}, {"scheduled_date", "Scheduled Date"}, {"delay_minutes", "Delay Minutes"}, {"is_delayed", "Delayed"}, {"is_cancelled", "Cancelled"}})
+				in
+				    Renamed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,50 @@
+/// The airport at the other end of the flight.
+table Airport
+	lineageTag: 331e2d5b-96a0-4872-beb3-59813a173520
+
+	column 'Airport Code'
+		dataType: string
+		lineageTag: 50856745-b7b0-40cd-a083-333b25dfc3dd
+		summarizeBy: none
+		sourceColumn: Airport Code
+
+	column Airport
+		dataType: string
+		lineageTag: 8b5c5e11-568e-46d2-bbd1-97fae7848d4a
+		summarizeBy: none
+		sourceColumn: Airport
+
+	column City
+		dataType: string
+		lineageTag: a3ba3507-404a-4599-9279-c14479bc1b3a
+		summarizeBy: none
+		sourceColumn: City
+
+	column 'City (Hebrew)'
+		dataType: string
+		lineageTag: d0c51f62-d3fc-4f39-aff9-621fad072061
+		summarizeBy: none
+		sourceColumn: City (Hebrew)
+
+	column Country
+		dataType: string
+		lineageTag: 37befa6d-8368-4707-8704-418b6963c198
+		summarizeBy: none
+		sourceColumn: Country
+
+	column 'Country (Hebrew)'
+		dataType: string
+		lineageTag: 560ec530-f936-4df5-b657-eb1548108f65
+		summarizeBy: none
+		sourceColumn: Country (Hebrew)
+
+	partition Airport = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(MartsUrl, [RelativePath = "dim_airport.parquet"])),
+				    Selected = Table.SelectColumns(Source, {"airport_code", "airport_name", "city_name", "city_name_he", "country_name", "country_name_he"}),
+				    Renamed = Table.RenameColumns(Selected, {{"airport_code", "Airport Code"}, {"airport_name", "Airport"}, {"city_name", "City"}, {"city_name_he", "City (Hebrew)"}, {"country_name", "Country"}, {"country_name_he", "Country (Hebrew)"}})
+				in
+				    Renamed
+

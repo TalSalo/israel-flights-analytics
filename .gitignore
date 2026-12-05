@@ -21,3 +21,7 @@ dbt/.user.yml
 # Local notes
 handoff.md
 recruiter.md
+
+# Screenshots for checking the report
+powerbi/*.jpg
+powerbi/*.png

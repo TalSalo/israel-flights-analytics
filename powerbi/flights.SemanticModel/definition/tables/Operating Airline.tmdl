@@ -1,0 +1,26 @@
+/// The airline that flies the plane of a codeshare. Filters Codeshares only.
+table 'Operating Airline'
+	lineageTag: 7642b3be-b5b2-4d67-a640-e286e35ac1d1
+
+	column 'Operating Airline Code'
+		dataType: string
+		lineageTag: bead9a35-0ce6-4843-86bb-2aa996787aea
+		summarizeBy: none
+		sourceColumn: Operating Airline Code
+
+	column 'Operating Airline'
+		dataType: string
+		lineageTag: 511924b4-3eff-4654-94f8-05db20ad06b1
+		summarizeBy: none
+		sourceColumn: Operating Airline
+
+	partition 'Operating Airline' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(Web.Contents(MartsUrl, [RelativePath = "dim_airline.parquet"])),
+				    Selected = Table.SelectColumns(Source, {"airline_code", "airline_name"}),
+				    Renamed = Table.RenameColumns(Selected, {{"airline_code", "Operating Airline Code"}, {"airline_name", "Operating Airline"}})
+				in
+				    Renamed
+

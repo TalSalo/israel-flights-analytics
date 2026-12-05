@@ -1,0 +1,6 @@
+/// Address of the Parquet files that the Snapshot workflow publishes on the marts branch.
+expression MartsUrl = "https://raw.githubusercontent.com/TalSalo/israel-flights-analytics/marts/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 2b0e8fc9-4eb0-41a3-bde6-88011e4ce69f
+
+	annotation PBI_ResultType = Text
+

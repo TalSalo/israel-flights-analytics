@@ -3,7 +3,7 @@
 Flight board data from the [Israel Airports Authority](https://data.gov.il/he/datasets/airport_authority/flydata), ingested with Python, modelled with dbt on DuckDB.
 
 ```
-data.gov.il API -> Python -> Parquet snapshots -> dbt + DuckDB -> Power BI (planned)
+data.gov.il API -> Python -> Parquet snapshots -> dbt + DuckDB -> Parquet tables -> Power BI
 ```
 
 ## About the data
@@ -13,6 +13,24 @@ data.gov.il API -> Python -> Parquet snapshots -> dbt + DuckDB -> Power BI (plan
 - `fct_codeshares` keeps the flight numbers that airlines sell on other airlines' planes, so you can see how punctual the flights are that an airline sells but does not operate.
 - Actual times are landing and take-off, not the gate. In `fct_flights`, arrivals count as delayed from 15 minutes and departures from 30, which allows an assumed 15 minutes of taxi time.
 - Flight times are in Israel local time. `snapshot_at` is in UTC.
+
+## Report
+
+Open `powerbi/flights.pbip` in a current Power BI Desktop and click Refresh. It needs no local data: after each new snapshot, GitHub Actions builds and tests the tables and publishes them on the `marts` branch, where the report reads them.
+
+| Page | Shows |
+| --- | --- |
+| Overview | Flights per day, delays, cancellations, busiest airlines and countries |
+| Punctuality | Delayed arrivals and departures by airline and country |
+| Who sells and who flies | How often customers are delayed when an airline sells them a seat on a partner's plane |
+
+Collection started on 2 December 2026, so there are still few flights per airline. The screenshots are from 5 December 2026.
+
+![Overview page](docs/images/overview.png)
+
+![Punctuality page](docs/images/punctuality.png)
+
+![Who sells and who flies page](docs/images/who_sells_and_who_flies.png)
 
 ## Run it
 
@@ -29,8 +47,15 @@ pytest                              # test the ingestion code
 cd dbt
 dbt build --profiles-dir .          # build and test the models in data/flights.duckdb
 cd ..
-python -m reporting.export_marts    # write the reporting tables to data/marts as Parquet, for Power BI
+python -m reporting.export_marts    # write the reporting tables to data/marts as Parquet
 ```
+
+## How it was built
+
+This project was built entirely with [Claude Code](https://claude.com/claude-code). Claude wrote the code, models, tests, report files and documentation. The author set the goals, made the decisions, chose the report design and checked the results in Power BI.
+
+- Time: about 7 hours.
+- Tokens: about 30 million recorded. About 97% of them are the conversation being read again from cache at each step, and about 200,000 were written by Claude. The logs of the first sessions were lost, so the real total is higher.
 
 ## Layout
 
@@ -39,6 +64,8 @@ python -m reporting.export_marts    # write the reporting tables to data/marts a
 | `ingestion/` | Downloads the flight board |
 | `dbt/` | dbt project: sources, models and data tests |
 | `reporting/` | Exports the reporting tables to Parquet |
+| `powerbi/` | Power BI project: data model and report pages as text files |
+| `docs/images/` | Screenshots of the report |
 | `tests/` | Python tests and the sample snapshot used in CI |
 | `data/raw/` | Parquet snapshots, one file per run |
-| `.github/workflows/` | CI (pytest and `dbt build`) and the scheduled snapshot |
+| `.github/workflows/` | CI (pytest and `dbt build`), and the scheduled snapshot that also publishes the tables |

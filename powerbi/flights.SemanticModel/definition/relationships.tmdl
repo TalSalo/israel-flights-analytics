@@ -1,0 +1,28 @@
+relationship 'Flights to Airline'
+	fromColumn: Flights.'Airline Code'
+	toColumn: Airline.'Airline Code'
+
+relationship 'Flights to Airport'
+	fromColumn: Flights.'Airport Code'
+	toColumn: Airport.'Airport Code'
+
+relationship 'Flights to Date'
+	fromColumn: Flights.'Scheduled Date'
+	toColumn: Date.Date
+
+relationship 'Codeshares to Airline'
+	fromColumn: Codeshares.'Seller Airline Code'
+	toColumn: Airline.'Airline Code'
+
+relationship 'Codeshares to Operating Airline'
+	fromColumn: Codeshares.'Operating Airline Code'
+	toColumn: 'Operating Airline'.'Operating Airline Code'
+
+relationship 'Codeshares to Airport'
+	fromColumn: Codeshares.'Airport Code'
+	toColumn: Airport.'Airport Code'
+
+relationship 'Codeshares to Date'
+	fromColumn: Codeshares.'Scheduled Date'
+	toColumn: Date.Date
+
