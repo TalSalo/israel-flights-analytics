@@ -34,7 +34,7 @@ Every page can be filtered by date and terminal. On the Punctuality page, hoveri
 
 ## Written analysis
 
-[israel-flight-analytics.docx](israel-flight-analytics.docx) describes the findings in words: the busiest airline and country, and how delays differ between arrivals and departures. The numbers are from 5 December 2026. It is still a work in progress.
+[israel-flight-analytics.docx](israel-flight-analytics.docx) describes the findings in words: the busiest airline and country, how delays differ between arrivals and departures, which airlines, countries and airports are delayed most, possible causes (only guesses, because the source gives no delay reasons), and how punctual the flights are that airlines sell on partners' planes. The numbers are from 5 December 2026. It is still a work in progress.
 
 ## Run it
 
