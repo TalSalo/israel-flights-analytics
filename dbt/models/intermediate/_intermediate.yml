@@ -78,6 +78,28 @@ unit_tests:
         - {flight_id: el_al_arr, codeshare_count: 1, codeshare_flights: "LO5254"}
         - {flight_id: lot_operator, codeshare_count: 1, codeshare_flights: "LY9256"}
 
+  - name: test_int_flight_movements_gives_el_al_codeshares_to_el_al
+    description: >
+      Before counters are known, a LOT plane and an El Al plane can share a slot (KRK, 11 December 2026).
+      An El Al codeshare joins the El Al flight in the slot, not the lowest number. Other numbers still
+      join the lowest number.
+    model: int_flight_movements
+    given:
+      - input: ref('confirmed_operating_flights')
+        rows: []
+      - input: ref('int_flights_latest')
+        rows:
+          - {flight_id: lot_learned, airline_code: LO, flight_number: "5253", scheduled_at_local: "2026-12-08 06:00:00", direction: departure, airport_code: KRK, terminal: 3, check_in_counters: "78-99"}
+          - {flight_id: lot_plane, airline_code: LO, flight_number: "2112", scheduled_at_local: "2026-12-11 06:00:00", direction: departure, airport_code: KRK, terminal: 3, check_in_counters: null}
+          - {flight_id: el_al_seller, airline_code: LY, flight_number: "9291", scheduled_at_local: "2026-12-11 06:00:00", direction: departure, airport_code: KRK, terminal: 3, check_in_counters: null}
+          - {flight_id: el_al_plane, airline_code: LY, flight_number: "5419", scheduled_at_local: "2026-12-11 06:00:00", direction: departure, airport_code: KRK, terminal: 3, check_in_counters: null}
+          - {flight_id: lot_seller, airline_code: LO, flight_number: "5251", scheduled_at_local: "2026-12-11 06:00:00", direction: departure, airport_code: KRK, terminal: 3, check_in_counters: null}
+    expect:
+      rows:
+        - {flight_id: lot_learned, codeshare_count: 0, codeshare_flights: null}
+        - {flight_id: lot_plane, codeshare_count: 1, codeshare_flights: "LY9291"}
+        - {flight_id: el_al_plane, codeshare_count: 1, codeshare_flights: "LO5251"}
+
   - name: test_int_flight_movements_merges_codeshares
     description: Codeshares merge into the lowest number, and other numbers below 1000 stay separate flights.
     model: int_flight_movements

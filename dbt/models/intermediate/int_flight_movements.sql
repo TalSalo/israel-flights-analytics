@@ -7,6 +7,8 @@
 --   2. Confirmed flights: numbers in the confirmed_operating_flights seed operate.
 --   3. No counters yet (all arrivals, many future departures): a flight is an El Al codeshare
 --      if its airline's number range (per thousand) has been seen at counters 78-99.
+--      El Al codeshares join the lowest El Al number in the slot, which then operates: before
+--      counters are known, an El Al plane and a partner's plane can share a slot.
 --   4. Otherwise the lowest flight number operates, any other number below 1000 is a separate
 --      flight, and the remaining numbers are codeshares of the lowest one.
 -- The result is the scheduled operator. The source cannot show a plane rented from another airline.
@@ -45,20 +47,33 @@ ranked as (
             partition by scheduled_at_local, direction, airport_code, terminal, counter_group, actual_time_group
             order by is_el_al_codeshare, is_confirmed desc, flight_digits, airline_code
         ) as slot_rank,
+        -- The lowest El Al number in the slot, which operates the El Al codeshares.
+        first_value(case when airline_code = 'LY' then flight_id end ignore nulls) over (
+            partition by scheduled_at_local, direction, airport_code, terminal, counter_group, actual_time_group
+            order by airline_code <> 'LY', flight_digits
+            rows between unbounded preceding and unbounded following
+        ) as el_al_flight_id,
+        bool_or(is_el_al_codeshare) over (
+            partition by scheduled_at_local, direction, airport_code, terminal, counter_group, actual_time_group
+        ) as has_el_al_codeshares,
+        first_value(flight_id) over (
+            partition by scheduled_at_local, direction, airport_code, terminal, counter_group, actual_time_group
+            order by is_el_al_codeshare, is_confirmed desc, flight_digits, airline_code
+        ) as lowest_flight_id,
         slot_rank = 1
-        or (not is_el_al_codeshare and (is_confirmed or flight_digits < 1000)) as is_operating
+        or (not is_el_al_codeshare and (is_confirmed or flight_digits < 1000))
+        or (has_el_al_codeshares and flight_id = el_al_flight_id) as is_operating,
+        case
+            when is_operating then flight_id
+            when is_el_al_codeshare then coalesce(el_al_flight_id, lowest_flight_id)
+            else lowest_flight_id
+        end as operating_flight_id
     from flagged
 ),
 
 codeshares as (
     select
-        scheduled_at_local,
-        direction,
-        airport_code,
-        terminal,
-        counter_group,
-        actual_time_group,
-        1 as slot_rank,
+        operating_flight_id as flight_id,
         count(*) as codeshare_count,
         string_agg(airline_code || flight_number, ', ' order by flight_digits, airline_code) as codeshare_flights,
         list(flight_id order by flight_digits, airline_code) as codeshare_flight_ids
@@ -69,13 +84,12 @@ codeshares as (
 
 select
     ranked.* exclude (
-        counter_group, actual_time_group, flight_digits, number_range,
-        is_confirmed, is_el_al_codeshare, slot_rank, is_operating
+        counter_group, actual_time_group, flight_digits, number_range, is_confirmed, is_el_al_codeshare,
+        slot_rank, el_al_flight_id, has_el_al_codeshares, lowest_flight_id, is_operating, operating_flight_id
     ),
     coalesce(codeshares.codeshare_count, 0) as codeshare_count,
     codeshares.codeshare_flights,
     codeshares.codeshare_flight_ids
 from ranked
-left join codeshares
-    using (scheduled_at_local, direction, airport_code, terminal, counter_group, actual_time_group, slot_rank)
+left join codeshares using (flight_id)
 where ranked.is_operating
