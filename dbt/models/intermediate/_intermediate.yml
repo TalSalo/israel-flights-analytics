@@ -145,6 +145,23 @@ unit_tests:
         - {flight_id: from_toronto, codeshare_count: 0, codeshare_flights: null}
         - {flight_id: from_elsewhere, codeshare_count: 0, codeshare_flights: null}
 
+  - name: test_int_flight_movements_separates_cancelled_flights
+    description: >
+      A cancelled flight and a flight still on the board are different planes (BUS, 12 December 2026:
+      Arkia cancelled IZ414 and flew IZ1414 in its slot). Codeshares are cancelled with their plane.
+    model: int_flight_movements
+    given:
+      - input: ref('confirmed_operating_flights')
+        rows: []
+      - input: ref('int_flights_latest')
+        rows:
+          - {flight_id: cancelled, airline_code: IZ, flight_number: "414", scheduled_at_local: "2026-12-12 14:30:00", status: CANCELED, direction: arrival, airport_code: BUS, terminal: 3}
+          - {flight_id: replacement, airline_code: IZ, flight_number: "1414", scheduled_at_local: "2026-12-12 14:30:00", status: NOT FINAL, direction: arrival, airport_code: BUS, terminal: 3}
+    expect:
+      rows:
+        - {flight_id: cancelled, codeshare_count: 0, codeshare_flights: null}
+        - {flight_id: replacement, codeshare_count: 0, codeshare_flights: null}
+
   - name: test_int_flights_latest_keeps_newest_state
     description: The newest snapshot wins, and flights that left the board after their scheduled time are kept.
     model: int_flights_latest

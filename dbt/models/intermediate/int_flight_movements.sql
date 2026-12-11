@@ -2,7 +2,8 @@
 -- The source does not name the operating airline, so it is inferred.
 -- Flights share a slot when they have the same scheduled time, direction, airport (the origin of
 -- arrivals), terminal and check-in counters and, once landed or departed, the same actual time.
--- Different actual times mean different planes. Within a slot:
+-- Different actual times mean different planes, and so do a cancelled flight and one that is not
+-- cancelled: codeshares are cancelled with their plane. Within a slot:
 --   1. Check-in counters: only El Al uses 78-99, so other airlines there are El Al codeshares.
 --   2. Confirmed flights: numbers in the confirmed_operating_flights seed operate.
 --   3. No counters yet (all arrivals, many future departures): a flight is an El Al codeshare
@@ -16,7 +17,11 @@ with flights as (
     select
         *,
         coalesce(check_in_counters, 'none') as counter_group,
-        case when status in ('LANDED', 'DEPARTED') then updated_at_local::varchar else 'none' end as actual_time_group,
+        case
+            when status in ('LANDED', 'DEPARTED') then updated_at_local::varchar
+            when status = 'CANCELED' then 'cancelled'
+            else 'none'
+        end as actual_time_group,
         -- Digits only, because a flight number can carry a letter (0328A).
         regexp_extract(flight_number, '[0-9]+')::integer as flight_digits,
         flight_digits // 1000 as number_range
