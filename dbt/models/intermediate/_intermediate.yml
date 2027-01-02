@@ -208,3 +208,23 @@ unit_tests:
       rows:
         - {flight_id: new_time, last_seen_at: "2026-12-02 06:00:00+00", status: NOT FINAL}
         - {flight_id: already_due, last_seen_at: "2026-12-02 00:00:00+00", status: ON TIME}
+
+  - name: test_int_flights_latest_cancels_withdrawn_flights
+    description: >
+      From withdrawn_as_cancelled_from (Israel time), a flight that leaves the board before its scheduled
+      time counts as cancelled. One that left earlier is still dropped as rescheduled.
+    model: int_flights_latest
+    overrides:
+      vars:
+        withdrawn_as_cancelled_from: "2027-01-02"
+    given:
+      - input: ref('stg_iaa__flights')
+        rows:
+          - {flight_id: rescheduled, snapshot_at: "2026-12-31 20:00:00+00", scheduled_at_local: "2027-01-01 20:00:00", status: ON TIME}
+          - {flight_id: flying, snapshot_at: "2027-01-01 10:00:00+00", scheduled_at_local: "2027-01-02 09:00:00", status: ON TIME}
+          - {flight_id: withdrawn, snapshot_at: "2027-01-02 00:05:00+00", scheduled_at_local: "2027-01-02 07:00:00", status: ON TIME}
+          - {flight_id: flying, snapshot_at: "2027-01-02 00:58:00+00", scheduled_at_local: "2027-01-02 09:00:00", status: ON TIME}
+    expect:
+      rows:
+        - {flight_id: flying, last_seen_at: "2027-01-02 00:58:00+00", status: ON TIME}
+        - {flight_id: withdrawn, last_seen_at: "2027-01-02 00:05:00+00", status: CANCELED}

@@ -14,6 +14,7 @@ data.gov.il API -> Python -> Parquet snapshots -> dbt + DuckDB -> Parquet tables
 - Actual times are landing and take-off, not the gate. In `fct_flights`, arrivals count as delayed from 15 minutes and departures from 30, which allows an assumed 15 minutes of taxi time.
 - Flight times are in Israel local time. `snapshot_at` is in UTC.
 - Source quirks are quarantined, not published: a slot that breaks a rule the model relies on (for example an airline selling a seat on its own flight) is left out of the reporting tables and listed with its reason in `quarantined_flights` and on the run page. The rest is still published, and a test warns about the quarantine instead of stopping the run.
+- A flight that leaves the board before its scheduled time was usually rescheduled, so it is left out. From 2 January 2027, during a disruption without rescheduling, it counts as cancelled instead (dbt variable `withdrawn_as_cancelled_from`).
 
 ## Report
 
