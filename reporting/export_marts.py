@@ -1,4 +1,4 @@
-"""Export the reporting tables (fct_ and dim_) from DuckDB to Parquet files for Power BI."""
+"""Export the reporting tables (fct_, dim_ and quarantined_flights) from DuckDB to Parquet files for Power BI."""
 
 from pathlib import Path
 
@@ -14,7 +14,8 @@ def export_marts(database: Path, marts_dir: Path) -> dict[str, int]:
     with duckdb.connect(str(database), read_only=True) as connection:
         tables = connection.sql(
             "select table_name from information_schema.tables"
-            " where starts_with(table_name, 'fct_') or starts_with(table_name, 'dim_') order by table_name"
+            " where starts_with(table_name, 'fct_') or starts_with(table_name, 'dim_')"
+            " or table_name = 'quarantined_flights' order by table_name"
         ).fetchall()
         for (table,) in tables:
             data = connection.table(table)

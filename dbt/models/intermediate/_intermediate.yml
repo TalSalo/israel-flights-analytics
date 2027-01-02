@@ -162,6 +162,23 @@ unit_tests:
         - {flight_id: cancelled, codeshare_count: 0, codeshare_flights: null}
         - {flight_id: replacement, codeshare_count: 0, codeshare_flights: null}
 
+  - name: test_int_flight_movements_ignores_airline_code_in_number
+    description: >
+      The source can put an airline code in the flight number (RMO, 29 December 2026: HiSky listed
+      H4 457 and H4 H7457). The digits are 457, not 7457, so it is not a codeshare of its own airline.
+    model: int_flight_movements
+    given:
+      - input: ref('confirmed_operating_flights')
+        rows: []
+      - input: ref('int_flights_latest')
+        rows:
+          - {flight_id: plain, airline_code: H4, flight_number: "457", scheduled_at_local: "2026-12-29 09:40:00", status: CANCELED, direction: arrival, airport_code: RMO, terminal: 3}
+          - {flight_id: with_code, airline_code: H4, flight_number: "H7457", scheduled_at_local: "2026-12-29 09:40:00", status: CANCELED, direction: arrival, airport_code: RMO, terminal: 3}
+    expect:
+      rows:
+        - {flight_id: plain, codeshare_count: 0, codeshare_flights: null}
+        - {flight_id: with_code, codeshare_count: 0, codeshare_flights: null}
+
   - name: test_int_flights_latest_keeps_newest_state
     description: The newest snapshot wins, and flights that left the board after their scheduled time are kept.
     model: int_flights_latest

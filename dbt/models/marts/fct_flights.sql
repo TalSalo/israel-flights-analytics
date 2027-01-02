@@ -1,6 +1,7 @@
 -- One row per physical flight, for reporting. Codeshares are counted on the operating flight.
 -- The actual time is landing or take-off, not the gate, so departure delays include taxi time.
 -- A flight is delayed from 15 minutes. Departures get 15 more as an assumed taxi time.
+-- Quarantined flights are left out (see quarantined_flights).
 select
     flight_id,
     direction,
@@ -19,3 +20,4 @@ select
     codeshare_flights,
     last_seen_at
 from {{ ref('int_flight_movements') }}
+where flight_id not in (select operating_flight_id from {{ ref('quarantined_flights') }})

@@ -51,6 +51,7 @@ jobs:
           git push
 
   # Build and test the tables with the new snapshot, then publish them for Power BI.
+  # Flights that break a rule are quarantined: left out, listed on the run page, and the rest is published.
   # If a test fails, the snapshot is already saved and the published tables stay as they were.
   publish:
     needs: snapshot
@@ -68,6 +69,8 @@ jobs:
       - run: dbt build --profiles-dir .
         working-directory: dbt
       - run: python -m reporting.export_marts
+      - name: List quarantined flights on the run page
+        run: python -m reporting.quarantine_summary >> "$GITHUB_STEP_SUMMARY"
       - name: Replace the marts branch with the new tables
         run: |
           git config user.name "github-actions[bot]"

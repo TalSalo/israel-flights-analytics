@@ -136,11 +136,26 @@ models:
         description: True on Friday and Saturday.
         data_tests: [not_null]
 
+  - name: quarantined_flights
+    description: >
+      Flights left out of fct_flights and fct_codeshares because their slot breaks a rule the model relies on.
+      One row per flight number in the slot. The test warn_quarantined_flights lists them as a warning.
+    columns:
+      - name: flight_id
+        data_tests: [not_null, unique]
+      - name: operating_flight_id
+        description: The flight the slot was merged into.
+        data_tests: [not_null]
+      - name: reason
+        data_tests: [not_null]
+
 unit_tests:
   - name: test_fct_flights_calculates_delay
     description: Only flights that landed or departed have a delay. It can be negative and can pass midnight.
     model: fct_flights
     given:
+      - input: ref('quarantined_flights')
+        rows: []
       - input: ref('int_flight_movements')
         rows:
           - {flight_id: early, status: LANDED, scheduled_at_local: "2026-12-02 10:15:00", updated_at_local: "2026-12-02 10:10:00"}
@@ -158,6 +173,8 @@ unit_tests:
     description: Arrivals are delayed from 15 minutes and departures from 30. Flights without an actual time have no flag.
     model: fct_flights
     given:
+      - input: ref('quarantined_flights')
+        rows: []
       - input: ref('int_flight_movements')
         rows:
           - {flight_id: arrival_14, direction: arrival, status: LANDED, scheduled_at_local: "2026-12-02 10:00:00", updated_at_local: "2026-12-02 10:14:00"}
@@ -189,3 +206,41 @@ unit_tests:
       rows:
         - {airline_code: AZ, airline_name: ITA AIRWAYS, operates_flights: true}
         - {airline_code: SK, airline_name: SAS, operates_flights: false}
+
+  - name: test_quarantined_flights_sets_aside_self_sold_slots
+    description: A slot where an airline sells its own flight is set aside whole. Other slots are not.
+    model: quarantined_flights
+    given:
+      - input: ref('int_flight_movements')
+        format: sql
+        rows: |
+          select 'operator' as flight_id, 'H4' as airline_code, ['own_seller', 'partner'] as codeshare_flight_ids
+          union all
+          select 'normal', 'KL', ['kenya']
+      - input: ref('int_flights_latest')
+        rows:
+          - {flight_id: operator, airline_code: H4}
+          - {flight_id: own_seller, airline_code: H4}
+          - {flight_id: partner, airline_code: LY}
+          - {flight_id: normal, airline_code: KL}
+          - {flight_id: kenya, airline_code: KQ}
+    expect:
+      rows:
+        - {flight_id: operator, operating_flight_id: operator, reason: airline sells its own flight}
+        - {flight_id: own_seller, operating_flight_id: operator, reason: airline sells its own flight}
+        - {flight_id: partner, operating_flight_id: operator, reason: airline sells its own flight}
+
+  - name: test_fct_flights_leaves_out_quarantined_flights
+    description: A quarantined slot is not reported. The other flights are.
+    model: fct_flights
+    given:
+      - input: ref('int_flight_movements')
+        rows:
+          - {flight_id: quarantined}
+          - {flight_id: kept}
+      - input: ref('quarantined_flights')
+        rows:
+          - {flight_id: quarantined, operating_flight_id: quarantined}
+    expect:
+      rows:
+        - {flight_id: kept}

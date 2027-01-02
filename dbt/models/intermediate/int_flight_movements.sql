@@ -22,8 +22,8 @@ with flights as (
             when status = 'CANCELED' then 'cancelled'
             else 'none'
         end as actual_time_group,
-        -- Digits only, because a flight number can carry a letter (0328A).
-        regexp_extract(flight_number, '[0-9]+')::integer as flight_digits,
+        -- Digits only, because a flight number can carry a letter (0328A) or start with an airline code (H7457).
+        regexp_extract(flight_number, '^(?:[A-Z][A-Z0-9]|[0-9][A-Z])?([0-9]+)', 1)::integer as flight_digits,
         flight_digits // 1000 as number_range
     from {{ ref('int_flights_latest') }}
 ),
